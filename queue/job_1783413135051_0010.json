@@ -1,0 +1,26 @@
+{
+  "id": "job_1783413135051_0010",
+  "counter": 10,
+  "type": "mov",
+  "createdAt": "2026-07-07T08:32:15.051Z",
+  "status": "completed",
+  "projectPath": "C:/Users/huiwentong/Documents/Adobe/Premiere Pro/23.0/s03.editting.v003.prproj",
+  "outputPath": "C:/Users/huiwentong/Desktop/temp_submit/test.mp4",
+  "eprPath": "Z:/TD/workplace/huiwentong/EditAuto/Presets/editauto.epr",
+  "inpointframe": "10",
+  "outpointframe": "100",
+  "progress": {
+    "fileExists": true,
+    "fileSizeBytes": 965923,
+    "lastChecked": "2026-07-07T08:34:22.398Z"
+  },
+  "result": {
+    "status": "success",
+    "message": "Export completed",
+    "fileSizeBytes": 965923
+  },
+  "dispatchedAt": "2026-07-07T08:32:16.674Z",
+  "completedAt": "2026-07-07T08:34:22.398Z",
+  "_lastSize": 965923,
+  "_lastSizeTime": 1783413142244
+}

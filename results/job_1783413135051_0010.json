@@ -1,0 +1,26 @@
+{
+  "id": "job_1783413135051_0010",
+  "counter": 10,
+  "type": "mov",
+  "createdAt": "2026-07-07T08:32:15.051Z",
+  "status": "encoding",
+  "projectPath": "C:/Users/huiwentong/Documents/Adobe/Premiere Pro/23.0/s03.editting.v003.prproj",
+  "outputPath": "C:/Users/huiwentong/Desktop/temp_submit/test.mp4",
+  "eprPath": "Z:/TD/workplace/huiwentong/EditAuto/Presets/editauto.epr",
+  "inpointframe": "10",
+  "outpointframe": "100",
+  "progress": null,
+  "result": {
+    "status": "encoding",
+    "message": "Project opened, manual export may be needed",
+    "data": {
+      "projectPath": "C:/Users/huiwentong/Documents/Adobe/Premiere Pro/23.0/s03.editting.v003.prproj",
+      "outputPath": "C:/Users/huiwentong/Desktop/temp_submit/test.mp4",
+      "sequenceName": "序列 01",
+      "inpointframe": "10",
+      "outpointframe": "100"
+    }
+  },
+  "dispatchedAt": "2026-07-07T08:32:16.674Z",
+  "completedAt": "2026-07-07T08:32:18.440Z"
+}

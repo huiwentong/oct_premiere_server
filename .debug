@@ -1,0 +1,5 @@
+﻿<!-- Debug configuration for CEP development -->
+<!-- Place this file next to the extension folder to enable debug loading -->
+<ExtensionList>
+  <Extension Id="com.prl.server.plugin" />
+</ExtensionList>

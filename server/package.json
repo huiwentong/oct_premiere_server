@@ -1,0 +1,12 @@
+﻿{
+  "name": "prl-server-bridge",
+  "version": "1.0.0",
+  "description": "HTTP bridge server for PRL Server CEP Plugin",
+  "main": "bridge.js",
+  "scripts": {
+    "start": "node bridge.js",
+    "start:dev": "set PRL_HTTP_PORT=8234 && node bridge.js"
+  },
+  "author": "",
+  "license": "MIT"
+}

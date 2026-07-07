@@ -1,0 +1,19 @@
+{
+  "id": "job_1783409136907_0001",
+  "counter": 1,
+  "type": "mov",
+  "createdAt": "2026-07-07T07:25:36.907Z",
+  "status": "error",
+  "projectPath": "C:/Users/huiwentong/Documents/Adobe/Premiere Pro/23.0/s03.editting.v004.prproj",
+  "outputPath": "C:\\Users\\huiwentong\\Desktop\\temp_submit\\test.mp4",
+  "eprPath": "Z:/TD/workplace/huiwentong/EditAuto/Presets/editauto.epr",
+  "inpointframe": 10,
+  "outpointframe": 100,
+  "progress": null,
+  "result": {
+    "status": "error",
+    "message": "No sequence found in project"
+  },
+  "dispatchedAt": "2026-07-07T07:25:37.802Z",
+  "completedAt": "2026-07-07T07:25:37.823Z"
+}

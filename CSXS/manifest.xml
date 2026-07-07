@@ -1,0 +1,71 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest 
+Version="5.0" 
+ExtensionBundleId="com.oct.server" 
+ExtensionBundleVersion="11.1" 
+ExtensionBundleName="oct server" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ExtensionList>
+    <Extension Id="com.oct.server" Version="1.0.0" />
+  </ExtensionList>
+
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="PPRO" Version="9.0" />
+    </HostList>
+    <LocaleList>
+      <Locale Code="All" />
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="6.0" />
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+
+  <DispatchInfoList>
+    <Extension Id="com.oct.server">
+      <DispatchInfo>
+
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <ScriptPath>./jsx/host.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+            <Parameter>--allow-file-access</Parameter>
+            <Parameter>--allow-file-access-from-files</Parameter>
+            <Parameter>--allow-running-insecure-content</Parameter>
+          </CEFCommandLine>
+        </Resources>
+
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+          <StartOnActivation>true</StartOnActivation>
+        </Lifecycle>
+
+        <UI>
+          <Type>Panel</Type>
+          <Menu>PRL Server</Menu>
+          <Geometry>
+            <Size>
+              <Width>460</Width>
+              <Height>360</Height>
+            </Size>
+            <MinSize>
+              <Width>320</Width>
+              <Height>200</Height>
+            </MinSize>
+            <MaxSize>
+              <Width>900</Width>
+              <Height>700</Height>
+            </MaxSize>
+          </Geometry>
+          <Icons>
+            <Icon Type="Normal">./icons/icon.png</Icon>
+            <Icon Type="DarkNormal">./icons/icon-dark.png</Icon>
+          </Icons>
+        </UI>
+
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>

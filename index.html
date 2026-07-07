@@ -1,0 +1,62 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>PRL Server</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>PRL Server</h1>
+      <span class="badge" id="statusBadge">初始化中...</span>
+    </header>
+
+    <section id="serverPanel" class="panel">
+      <h2>服务控制</h2>
+      <div class="control-row">
+        <div class="field">
+          <label for="portInput">监听端口</label>
+          <input type="number" id="portInput" value="8234" min="1024" max="65535">
+        </div>
+        <button id="toggleBtn" class="btn primary">启动服务</button>
+        <button id="restartBtn" class="btn secondary">重启</button>
+      </div>
+      <div class="info-row">
+        <span>地址: <code id="serverUrl">http://localhost:8234</code></span>
+        <span>状态: <strong id="serverStatusText">未启动</strong></span>
+      </div>
+    </section>
+
+    <section id="exportPanel" class="panel">
+      <h2>手动导出</h2>
+      <div class="field">
+        <label for="projectPath">工程文件 (.prproj)</label>
+        <input type="text" id="projectPath" placeholder="C:\Projects\my_project.prproj">
+      </div>
+      <div class="field">
+        <label for="outputPath">输出路径</label>
+        <input type="text" id="outputPath" placeholder="C:\Output\my_video.mp4">
+      </div>
+      <div class="field">
+        <label for="eprPath">导出预设 (.epr) <span class="optional">可选</span></label>
+        <input type="text" id="eprPath" placeholder="C:\Presets\my_preset.epr">
+      </div>
+      <button id="exportBtn" class="btn primary" disabled>导出</button>
+    </section>
+
+    <section id="logPanel" class="panel">
+      <h2>日志</h2>
+      <div class="log-controls">
+        <button id="clearLogBtn" class="btn small">清空</button>
+      </div>
+      <div id="logContainer" class="log-container"></div>
+    </section>
+  </div>
+
+  <script src="./js/CSInterface.js"></script>
+  <script src="./server/bridge.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
