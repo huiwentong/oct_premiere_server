@@ -1,23 +1,31 @@
 ﻿#Requires -Version 5.1
 
-[CmdletBinding()]
-param()
-
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+# ------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------
 
-# ----------------------------------------------------------------------
-# Plugin information
-# ----------------------------------------------------------------------
+$PluginPath = "Z:\TD\workplace\huiwentong\EditAuto\script\oct_pr_server"
+$PluginName = "com.prl.server.plugin"
 
-$PluginPath = $PSScriptRoot
-$PluginName = Split-Path $PluginPath -Leaf
+if (-not (Test-Path $PluginPath)) {
+    throw "Plugin source directory not found: $PluginPath"
+}
+
+
+
+# ------------------------------------------------------------
+# Plugin info
+# ------------------------------------------------------------
+
+
 
 function Info($Text) {
     Write-Host "==> $Text" -ForegroundColor Cyan
 }
 
-function Success($Text) {
+function OK($Text) {
     Write-Host "[OK] $Text" -ForegroundColor Green
 }
 
@@ -25,88 +33,128 @@ function Warn($Text) {
     Write-Host "[WARN] $Text" -ForegroundColor Yellow
 }
 
-# ----------------------------------------------------------------------
-# Locate CEP Extensions
-# ----------------------------------------------------------------------
 
-$Candidates = @(
-    (Join-Path $env:APPDATA "Adobe\CEP\extensions"),
-    (Join-Path $env:LOCALAPPDATA "Adobe\CEP\extensions"),
-    "C:\Program Files\Adobe\Common\CEP\extensions"
-)
+# ------------------------------------------------------------
+# Validate plugin
+# ------------------------------------------------------------
 
-$TargetRoot = $Candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-if (-not $TargetRoot) {
-    $TargetRoot = Join-Path $env:APPDATA "Adobe\CEP\extensions"
-    New-Item -ItemType Directory -Force -Path $TargetRoot | Out-Null
-}
-
-Success "CEP Extensions:"
-Write-Host "    $TargetRoot"
-
-# ----------------------------------------------------------------------
-# Install Plugin
-# ----------------------------------------------------------------------
-
-$Target = Join-Path $TargetRoot $PluginName
-
-Info "Installing plugin..."
-
-if (Test-Path $Target) {
-    Remove-Item $Target -Recurse -Force
-}
-
-Copy-Item `
-    -Path $PluginPath `
-    -Destination $Target `
-    -Recurse `
-    -Force
-
-Success "Plugin installed."
-
-# ----------------------------------------------------------------------
-# Verify
-# ----------------------------------------------------------------------
-
-$Manifest = Join-Path $Target "CSXS\manifest.xml"
+$Manifest = Join-Path $PluginPath "CSXS\manifest.xml"
 
 if (-not (Test-Path $Manifest)) {
-    throw "manifest.xml not found."
+    throw "manifest.xml not found: $Manifest"
 }
 
-Success "manifest.xml verified."
 
-# ----------------------------------------------------------------------
-# Enable CEP Debug Mode
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------
+# Find CEP folder
+# ------------------------------------------------------------
 
-Info "Enabling PlayerDebugMode..."
+$CEPFolder = Join-Path $env:APPDATA "Adobe\CEP\extensions"
 
-11..14 | ForEach-Object {
+if (-not (Test-Path $CEPFolder)) {
+    New-Item `
+        -ItemType Directory `
+        -Path $CEPFolder `
+        -Force | Out-Null
+}
 
-    $Key = "HKCU:\Software\Adobe\CSXS.$_"
+
+$LinkPath = Join-Path $CEPFolder $PluginName
+
+
+Info "Source:"
+Write-Host "    $PluginPath"
+
+Info "Link:"
+Write-Host "    $LinkPath"
+
+
+# ------------------------------------------------------------
+# Remove old installation
+# ------------------------------------------------------------
+
+if (Test-Path $LinkPath) {
+
+    Warn "Removing existing plugin link..."
+
+    Remove-Item `
+        -Path $LinkPath `
+        -Recurse `
+        -Force
+}
+
+
+# ------------------------------------------------------------
+# Create symbolic link
+# ------------------------------------------------------------
+
+Info "Creating symbolic link..."
+
+
+try {
+
+    New-Item `
+        -ItemType SymbolicLink `
+        -Path $LinkPath `
+        -Target $PluginPath `
+        -Force | Out-Null
+
+}
+catch {
+
+    throw @"
+Failed to create symbolic link.
+
+Possible reasons:
+1. Need Administrator privilege
+2. Windows Developer Mode is disabled
+
+You can enable:
+Settings -> Privacy & Security -> For developers -> Developer Mode
+"@
+}
+
+
+OK "CEP plugin linked."
+
+
+# ------------------------------------------------------------
+# Enable CEP debug mode
+# ------------------------------------------------------------
+
+Info "Enabling CEP PlayerDebugMode..."
+
+
+foreach ($v in 10..14) {
+
+    $Key = "HKCU:\Software\Adobe\CSXS.$v"
+
 
     if (-not (Test-Path $Key)) {
         New-Item $Key -Force | Out-Null
     }
 
+
     New-ItemProperty `
         -Path $Key `
-        -Name PlayerDebugMode `
+        -Name "PlayerDebugMode" `
         -Value "1" `
         -PropertyType String `
         -Force | Out-Null
 }
 
-Success "PlayerDebugMode enabled."
 
-# ----------------------------------------------------------------------
-# Done
-# ----------------------------------------------------------------------
+OK "PlayerDebugMode enabled."
+
+
+# ------------------------------------------------------------
+# Finish
+# ------------------------------------------------------------
 
 Write-Host
-Success "Installation completed."
-Write-Host
-Write-Host "Restart Premiere Pro." -ForegroundColor Cyan
-Write-Host "Window -> Extensions -> PRL Server" -ForegroundColor Cyan
+
+OK "Installation completed."
+
+Write-Host ""
+Write-Host "Restart Premiere Pro"
+Write-Host "Window -> Extensions -> PRL Server"
