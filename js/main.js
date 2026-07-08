@@ -200,11 +200,13 @@
       outpointframe: job.outpointframe
     });
 
-    script = "try { handleExportMovRequest('" + movPayload + "') } catch(e) { JSON.stringify({status:'error',message:e.toString()}) }";
+    script = "handleExportMovRequest('" + movPayload + "')";
+
+    es('print("start export job!")');
 
     return es(script).then(raw => {
       var result;
-      try { result = JSON.parse(raw); } catch (e) { result = { status: "error", message: raw }; }
+      try { result = JSON.parse(raw); } catch (e) { result = { status: "error", message: '解析JSON失败！'+raw }; }
 
       if (result.status === "success" || result.status === "encoding") {
         var label = result.status === "encoding" ? "已提交到编码队列" : "导出完成";

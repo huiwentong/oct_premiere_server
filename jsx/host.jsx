@@ -1,5 +1,7 @@
 ﻿/** ... existing header comments ... */
 
+#include "../lib/json2.js"
+
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
@@ -96,6 +98,8 @@ function performMovExport(projectname, eprpath, outpath, inpointframe, outpointf
   var eprpath = "Z:\\TD\\workplace\\huiwentong\\EditAuto\\Presets\\editauto.epr";
   $.writeln("PRL MOV Export: project=" + projectname + " output=" + outpath);
   $.writeln("PRL MOV Export: epr=" + eprpath);
+
+
   if (!fileExists(projectname)) {
     $.writeln("Error: Project file not found: " + projectname);
     return { status: "error", message: "Project file not found: " + projectname };
@@ -164,8 +168,24 @@ function handleExportMovRequest(jsonPayload) {
     );
     return JSON.stringify(result);
   } catch (e) {
-    return JSON.stringify({ status: "error", message: e.toString() });
+    var errorMsg = e.toString();
+
+    if (e.line) {
+      errorMsg += " (line: " + e.line + ")";
+    }
+
+    if (e.fileName) {
+      errorMsg += " file: " + e.fileName;
+    }
+
+    $.writeln(errorMsg);
+
+    return JSON.stringify({
+      status: "error",
+      message: errorMsg
+    });
   }
+  
 }
 
 // ---------------------------------------------------------------------------

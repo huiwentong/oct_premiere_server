@@ -12,7 +12,7 @@
  *   POST /api/dispatch-result
  *   POST /api/stop
  */
-
+const os = require("os");
 const http = require("http");
 const path = require("path");
 const fs = require("fs");
@@ -22,8 +22,19 @@ const url = require("url");
 // Configuration
 // ---------------------------------------------------------------------------
 const PORT = parseInt(process.env.PRL_HTTP_PORT || "8234", 10);
-const QUEUE_DIR = path.join(__dirname, "queue");
-const RESULT_DIR = path.join(__dirname, "results");
+const DATA_DIR = path.join(os.homedir(), "prl_server_data");
+if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR);
+}
+const QUEUE_DIR = path.join(DATA_DIR, "queue");
+const RESULT_DIR = path.join(DATA_DIR, "results");
+// if (!fs.existsSync(QUEUE_DIR)) {
+//     fs.mkdirSync(QUEUE_DIR);
+// }
+// if (!fs.existsSync(RESULT_DIR)) {
+//     fs.mkdirSync(RESULT_DIR);
+// }
+
 
 // ---------------------------------------------------------------------------
 // Job Queue (in-memory + file persistence)
@@ -485,7 +496,7 @@ const server = http.createServer(async (req, res) => {
     }
   } catch (err) {
     console.error("[%s] Unhandled error: %s", now(), err.message);
-    sendJson(res, 500, { status: "error", message: err.message });
+    sendJson(res, 500, { status: "error", message: err.message, stack: err.stack });
   }
 });
 
