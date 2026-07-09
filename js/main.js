@@ -128,25 +128,13 @@
 
   /** Call ExtendScript to launch Node.js server in background */
   function launchNodeViaExtendScript(port) {
-    var extPath = getExtensionPath();
-    if (!extPath) {
-      return Promise.reject(new Error("无法获取扩展路径"));
+    try{
+      start_server(port);
+      log("info", "Node.js 服务已启动");
+      return true;
+    }catch(e){
+      alert(e);
     }
-
-    // Normalize path separators for cmd.exe
-    var scriptPath = extPath.replace(/\\/g, "\\\\") + "\\\\server\\\\bridge.js";
-    var script = "try { launchNodeServer(" + port + ", '" + scriptPath + "') } catch(e) { JSON.stringify({status:'error',message:e.toString()}) }";
-
-    return es(script).then(function (raw) {
-      try { return JSON.parse(raw); } catch (e) { return { status: "error", message: raw }; }
-    }).then(function (result) {
-      if (result.status === "ok") {
-        log("info", "Node.js 服务已启动");
-        return true;
-      } else {
-        throw new Error(result.message || "启动失败");
-      }
-    });
   }
 
   /** Poll health until server responds or timeout */
@@ -301,10 +289,9 @@
         } else {
           // Auto-launch via ExtendScript
           log("info", "正在自动启动 Node.js 服务...");
-          return launchNodeViaExtendScript(port).then(function () {
-            log("info", "等待服务就绪...");
-            return delay(1500);
-          }).then(function () {
+          launchNodeViaExtendScript(port);
+          log("info", "等待服务就绪...");
+          delay(1500).then(function () {
             return waitForServerReady(10000);
           }).then(function (result) {
             if (result.ok) {

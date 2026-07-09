@@ -17,7 +17,22 @@ const http = require("http");
 const path = require("path");
 const fs = require("fs");
 const url = require("url");
+const LOG_FILE = path.join("D:/script/log", "server.log");
 
+function log(...args) {
+    const time = new Date().toISOString();
+
+    const msg = `[${time}] ${args.map(v => {
+        if (typeof v === "object") {
+            return JSON.stringify(v, null, 2);
+        }
+        return String(v);
+    }).join(" ")}\n`;
+
+    fs.appendFileSync(LOG_FILE, msg, "utf-8");
+
+    console.log(msg.trim());
+  }
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
@@ -62,7 +77,7 @@ function loadPersistedJobs() {
       console.error("  [load] skipping invalid job file: " + f);
     }
   }
-  console.log("  Loaded %d persisted jobs", jobs.size);
+  log("  Loaded %d persisted jobs", jobs.size);
 }
 
 function persistJob(job) {
@@ -91,6 +106,8 @@ function createJob(fields) {
     type: fields.type || "standard",
     createdAt: new Date().toISOString(),
     status: "pending",
+    notify: fields.notify,
+    user: fields.user,
     projectPath: fields.projectPath || fields.projectname || "",
     outputPath: fields.outputPath || fields.outpath || "",
     eprPath: fields.eprPath || fields.eprpath || "",
@@ -134,6 +151,24 @@ function completeJob(jobId, result) {
   job.result = result;
   persistJob(job);
 
+  log(JSON.stringify(job));
+
+  const notify_data = {
+    'message': {
+      'id': jobId,
+      'message': '渲染已完成',
+      'status': 'complete',
+      'output': job.outputPath,
+      'pname': job.projectPath,
+      'datesub': job.createdAt,
+    },
+    'user': job.user
+  }
+  if(job.notify){
+    postRequest('http://192.168.16.156:8213/send_simple_message', notify_data).catch(
+      err => log("通知失败:", err)
+    );
+  }
   // Write result file
   ensureDir(RESULT_DIR);
   fs.writeFileSync(
@@ -147,6 +182,7 @@ function completeJob(jobId, result) {
     removePersistedJob(jobId);
   }
   return true;
+
 }
 
 function getAllJobs(filterStatus) {
@@ -201,7 +237,7 @@ function checkEncodingJobs() {
         job.result = { status: "failed", message: "Timeout after 6 hours" };
         job.completedAt = new Date().toISOString();
         persistJob(job);
-        console.log("[%s] Job timeout: %s", now(), job.id);
+        log("[%s] Job timeout: %s", now(), job.id);
         continue;
       }
 
@@ -222,7 +258,7 @@ function checkEncodingJobs() {
           job.result = { status: "success", message: "Export completed", fileSizeBytes: fileInfo.sizeBytes };
           job.completedAt = new Date().toISOString();
           persistJob(job);
-          console.log("[%s] Job completed (file stable): %s size=%d", now(), job.id, fileInfo.sizeBytes);
+          log("[%s] Job completed (file stable): %s size=%d", now(), job.id, fileInfo.sizeBytes);
         }
       }
     } catch (e) {
@@ -248,6 +284,45 @@ function jsonBody(req) {
     req.on("error", reject);
   });
 }
+ 
+function postRequest(url, data)
+{
+  const u = new URL(url);
+  const hostname = u.hostname;
+  const port = u.port;
+  const path = u.pathname;
+  const r_data = JSON.stringify(data);
+  const options = {
+    hostname: hostname,
+    port: port,
+    path: path,
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json",
+        "Content-Length": Buffer.byteLength(r_data)
+    }
+  };
+  return new Promise(
+    (resolve, reject)=> {
+      const req = http.request(options, res => {
+          let body = "";
+          res.on("data", chunk => {
+              body += chunk;
+          });
+          res.on("end", () => {
+              resolve(body);
+          });
+      });
+    
+      req.on("error", err => {
+          reject(err);
+      });
+      req.write(r_data);
+      req.end();
+    }
+  )
+}
+
 
 function sendJson(res, code, data) {
   const body = JSON.stringify(data);
@@ -323,22 +398,28 @@ async function route(req) {
     if (!body.outpath) {
       return { code: 400, data: { status: "error", message: "outpath is required" } };
     }
+    if (!body.user) {
+      return { code: 400, data: { status: "error", message: "user is required" } };
+    }
 
     const job = createJob({
       type: "mov",
       projectPath: body.projectname,
       outputPath: body.outpath,
+      notify:body.notify || false,
       eprPath: body.eprpath || "",
+      user: body.user,
       inpointframe: body.inpointframe != null ? body.inpointframe : null,
       outpointframe: body.outpointframe != null ? body.outpointframe : null
     });
 
-    console.log("[%s] MOV job created: %s", now(), job.id);
-    console.log("   project:      %s", job.projectPath);
-    console.log("   output:       %s", job.outputPath);
-    console.log("   epr:          %s", job.eprPath);
-    console.log("   inpointframe: %s", job.inpointframe);
-    console.log("   outpointframe:%s", job.outpointframe);
+    log("[%s] MOV job created: %s", now(), job.id);
+    log("   project:      %s", job.projectPath);
+    log("   output:       %s", job.outputPath);
+    log("   epr:          %s", job.eprPath);
+    log("   notify:       %s", job.notify);
+    log("   inpointframe: %s", job.inpointframe);
+    log("   outpointframe:%s", job.outpointframe);
 
     return {
       code: 200,
@@ -423,7 +504,7 @@ async function route(req) {
       eprPath: body.eprPath || ""
     });
 
-    console.log("[%s] Job created: %s", now(), job.id);
+    log("[%s] Job created: %s", now(), job.id);
     return {
       code: 200,
       data: { status: "success", message: "Export job queued", jobId: job.id, timestamp: now() }
@@ -437,7 +518,7 @@ async function route(req) {
       return { code: 200, data: { status: "ok", job: null } };
     }
     markDispatched(job.id);
-    console.log("[%s] Job dispatched: %s (type=%s)", now(), job.id, job.type);
+    log("[%s] Job dispatched: %s (type=%s)", now(), job.id, job.type);
     return {
       code: 200,
       data: {
@@ -463,14 +544,14 @@ async function route(req) {
       return { code: 400, data: { status: "error", message: "jobId is required" } };
     }
     completeJob(body.jobId, body.result);
-    console.log("[%s] Job result: %s (status=%s)", now(), body.jobId,
+    log("[%s] Job result: %s (status=%s)", now(), body.jobId,
       body.result ? body.result.status : "unknown");
     return { code: 200, data: { status: "ok", message: "Result recorded" } };
   }
 
   // ---- POST /api/stop ----
   if ((pathname === "/api/stop" || pathname === "/stop") && method === "POST") {
-    console.log("[%s] Shutdown requested", now());
+    log("[%s] Shutdown requested", now());
     setImmediate(() => process.exit(0));
     return { code: 200, data: { status: "ok", message: "Server shutting down" } };
   }
@@ -485,45 +566,47 @@ async function route(req) {
 // ---------------------------------------------------------------------------
 // Server
 // ---------------------------------------------------------------------------
-const server = http.createServer(async (req, res) => {
-  try {
-    const result = await route(req);
-    if (result.code === 204) {
-      res.writeHead(204);
-      res.end();
-    } else {
-      sendJson(res, result.code, result.data);
+function start_server(port) {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const result = await route(req);
+      if (result.code === 204) {
+        res.writeHead(204);
+        res.end();
+      } else {
+        sendJson(res, result.code, result.data);
+      }
+    } catch (err) {
+      console.error("[%s] Unhandled error: %s", now(), err.message);
+      sendJson(res, 500, { status: "error", message: err.message, stack: err.stack });
     }
-  } catch (err) {
-    console.error("[%s] Unhandled error: %s", now(), err.message);
-    sendJson(res, 500, { status: "error", message: err.message, stack: err.stack });
-  }
-});
-
-// Cleanup old jobs hourly
-setInterval(() => cleanOldJobs(24 * 60 * 60 * 1000), 60 * 60 * 1000);
-
-loadPersistedJobs();
-
-server.listen(PORT, "0.0.0.0", () => {
-  console.log("================================================");
-  console.log(" PRL Server (Node.js) v1.1.0");
-  console.log(" Listening: http://0.0.0.0:%d", PORT);
-  console.log(" Endpoints:");
-  console.log("   POST /export/mov   — MOV export with in/out frames");
-  console.log("   GET  /query        — Query all job statuses");
-  console.log("   GET  /query/:id    — Query single job detail");
-  console.log("   POST /api/export   — Standard export");
-  console.log("   GET  /api/pending  — CEP panel polling");
-  console.log("   POST /api/dispatch-result — Result callback");
-  console.log("================================================");
-});
-
-process.on("SIGINT", () => {
-  console.log("\n[%s] Shutting down...", now());
-  process.exit(0);
-});
-process.on("SIGTERM", () => {
-  console.log("\n[%s] SIGTERM received", now());
-  process.exit(0);
-});
+  });
+  
+  // Cleanup old jobs hourly
+  // setInterval(() => cleanOldJobs(24 * 60 * 60 * 1000), 60 * 60 * 1000);
+  
+  loadPersistedJobs();
+  
+  server.listen(port, "0.0.0.0", () => {
+    log("================================================");
+    log(" PRL Server (Node.js) v1.1.0");
+    log(" Listening: http://0.0.0.0:%d", port);
+    log(" Endpoints:");
+    log("   POST /export/mov   — MOV export with in/out frames");
+    log("   GET  /query        — Query all job statuses");
+    log("   GET  /query/:id    — Query single job detail");
+    log("   POST /api/export   — Standard export");
+    log("   GET  /api/pending  — CEP panel polling");
+    log("   POST /api/dispatch-result — Result callback");
+    log("================================================");
+  });
+  
+  process.on("SIGINT", () => {
+    log("\n[%s] Shutting down...", now());
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    log("\n[%s] SIGTERM received", now());
+    process.exit(0);
+  });
+}

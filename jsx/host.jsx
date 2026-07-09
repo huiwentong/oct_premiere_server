@@ -94,6 +94,37 @@ function print(msg) {
  * Returns { status:"encoding", jobId, outputPath } so the Node.js bridge
  * can track file progress asynchronously.
  */
+
+
+function open_new_file(filpath) {
+  var src = new File(filpath);
+  var dstFolder = new Folder(
+    "~/Documents/Adobe/Premiere Pro/server"
+  );
+  if (!dstFolder.exists) {
+    dstFolder.create();
+  }
+  var dst = new File(
+    dstFolder.fsName + "/" + src.name
+  );
+
+  if (!src.copy(dst.fsName)) {
+    throw new Error(
+        "Copy failed: " + src.fsName
+    );
+  }
+  // app.project.closeDocument();
+  app.openDocument(dst.fsName);
+  for(var i=0; i<app.projects.numProjects; i++) {
+    if(i!=0){
+        var project = app.projects[i];
+        project.closeDocument(0, 0);
+    }
+  }
+}
+
+
+
 function performMovExport(projectname, eprpath, outpath, inpointframe, outpointframe) {
   var eprpath = "Z:\\TD\\workplace\\huiwentong\\EditAuto\\Presets\\editauto.epr";
   $.writeln("PRL MOV Export: project=" + projectname + " output=" + outpath);
@@ -115,8 +146,8 @@ function performMovExport(projectname, eprpath, outpath, inpointframe, outpointf
 
 
 
-    var doc = app.openDocument(projectname);
-    $.writeln("Opened project: " + String(doc));
+    open_new_file(projectname);
+    // $.writeln("Opened project: " + String(doc));
     var seq = app.project.activeSequence;
     if (!seq) {
       $.writeln("Error: No sequence found in project");
@@ -192,22 +223,21 @@ function handleExportMovRequest(jsonPayload) {
 // Node.js Server lifecycle — called from CEP panel
 // ---------------------------------------------------------------------------
 
-function launchNodeServer(port, scriptPath) {
-  port = Number(port) || 8234;
-  scriptPath = String(scriptPath || "");
+// function launchNodeServer(port, scriptPath) {
+//   port = Number(port) || 8234;
+//   scriptPath = String(scriptPath || "");
+//   if (!fileExists(scriptPath)) {
+//     return JSON.stringify({ status: "error", message: "bridge.js not found at: " + scriptPath });
+//   }
 
-  if (!fileExists(scriptPath)) {
-    return JSON.stringify({ status: "error", message: "bridge.js not found at: " + scriptPath });
-  }
-
-  try {
-    var cmd = 'cmd.exe /c "set PRL_HTTP_PORT=' + port + ' && start /B node "' + scriptPath + '""';
-    var result = System.callSystem(cmd);
-    return JSON.stringify({ status: "ok", message: "Node server launch command executed", output: result || "" });
-  } catch (e) {
-    return JSON.stringify({ status: "error", message: "Failed to launch node server: " + e.toString() });
-  }
-}
+//   try {
+//     var cmd = 'cmd.exe /c "set PRL_HTTP_PORT=' + port;
+//     var result = System.callSystem(cmd);
+//     return JSON.stringify({ status: "ok", message: "Node server launch command executed", output: result || "" });
+//   } catch (e) {
+//     return JSON.stringify({ status: "error", message: "Failed to launch node server: " + e.toString() });
+//   }
+// }
 
 // ---------------------------------------------------------------------------
 // Initialization
